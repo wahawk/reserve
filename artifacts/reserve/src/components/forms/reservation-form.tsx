@@ -96,7 +96,7 @@ export function ReservationFormDialog({ reservation, trigger }: ReservationFormD
     defaultValues: {
       restaurantId: reservation?.restaurantId || 0,
       desiredDate: reservation?.desiredDate || "",
-      desiredTime: reservation?.desiredTime || "",
+      desiredTime: reservation?.desiredTime || "19:00",
       partySize: reservation?.partySize || 2,
       status: reservation?.status || "pending",
       notes: reservation?.notes || ""
@@ -139,7 +139,7 @@ export function ReservationFormDialog({ reservation, trigger }: ReservationFormD
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4" noValidate>
             <FormField control={form.control} name="restaurantId" render={({ field }) => (
               <FormItem>
                 <FormLabel>Restaurant</FormLabel>
