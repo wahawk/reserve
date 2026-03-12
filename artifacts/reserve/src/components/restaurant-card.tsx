@@ -7,29 +7,58 @@ import { RestaurantFormDialog } from "./forms/restaurant-form";
 import { useRestaurantsMutations } from "@/hooks/use-restaurants";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
+// Resy uses short city codes, not full city names
+const RESY_CITY_CODES: Record<string, string> = {
+  "chicago": "chi",
+  "new york": "nyc",
+  "new york city": "nyc",
+  "los angeles": "la",
+  "san francisco": "sf",
+  "miami": "mia",
+  "boston": "bos",
+  "washington": "dc",
+  "washington dc": "dc",
+  "seattle": "sea",
+  "austin": "aus",
+  "nashville": "nsv",
+  "denver": "den",
+  "philadelphia": "phl",
+  "houston": "hou",
+  "dallas": "dal",
+  "atlanta": "atl",
+  "minneapolis": "msp",
+  "portland": "pdx",
+  "las vegas": "lv",
+};
+
+function getResyCityCode(city: string): string {
+  const key = city.toLowerCase().trim();
+  return RESY_CITY_CODES[key] ?? key.replace(/[^a-z0-9]+/g, "-");
+}
+
 function getPlatformUrl(restaurant: Restaurant): string | null {
   const { platform, platformRestaurantId, name, city } = restaurant;
 
   if (platform === "opentable") {
-    if (platformRestaurantId && /^\d+$/.test(platformRestaurantId)) {
+    if (platformRestaurantId) {
       return `https://www.opentable.com/r/${platformRestaurantId}`;
     }
-    return `https://www.opentable.com/s/?term=${encodeURIComponent(name)}&metroId=`;
+    return null;
   }
 
   if (platform === "resy") {
     if (platformRestaurantId) {
-      const citySlug = city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-      return `https://resy.com/cities/${citySlug}/${platformRestaurantId}`;
+      const cityCode = getResyCityCode(city);
+      return `https://resy.com/cities/${cityCode}/${platformRestaurantId}`;
     }
-    return `https://resy.com/?query=${encodeURIComponent(name)}`;
+    return null;
   }
 
   if (platform === "tock") {
     if (platformRestaurantId) {
       return `https://www.exploretock.com/${platformRestaurantId}`;
     }
-    return `https://www.exploretock.com/search?query=${encodeURIComponent(name)}`;
+    return null;
   }
 
   return null;
