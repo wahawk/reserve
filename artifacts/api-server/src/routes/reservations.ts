@@ -7,9 +7,6 @@ import {
   UpdateReservationParams,
   DeleteReservationParams,
   GetReservationParams,
-  GetReservationResponse,
-  UpdateReservationResponse,
-  ListReservationsResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -62,7 +59,7 @@ router.get("/reservations", async (_req, res): Promise<void> => {
     .orderBy(reservationsTable.createdAt);
 
   const results = await Promise.all(rows.map(withRestaurant));
-  res.json(ListReservationsResponse.parse(results));
+  res.json(results);
 });
 
 router.post("/reservations", async (req, res): Promise<void> => {
@@ -93,7 +90,7 @@ router.post("/reservations", async (req, res): Promise<void> => {
     restaurant.reservationWindowTime
   );
 
-  res.status(201).json(GetReservationResponse.parse({ ...row, restaurant, bookingOpenDate }));
+  res.status(201).json({ ...row, restaurant, bookingOpenDate });
 });
 
 router.get("/reservations/:id", async (req, res): Promise<void> => {
@@ -114,7 +111,7 @@ router.get("/reservations/:id", async (req, res): Promise<void> => {
   }
 
   const result = await withRestaurant(row);
-  res.json(GetReservationResponse.parse(result));
+  res.json(result);
 });
 
 router.patch("/reservations/:id", async (req, res): Promise<void> => {
@@ -142,7 +139,7 @@ router.patch("/reservations/:id", async (req, res): Promise<void> => {
   }
 
   const result = await withRestaurant(row);
-  res.json(UpdateReservationResponse.parse(result));
+  res.json(result);
 });
 
 router.delete("/reservations/:id", async (req, res): Promise<void> => {
