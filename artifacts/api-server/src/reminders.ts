@@ -68,9 +68,9 @@ async function checkAndSendReminders() {
     // 24h reminder: window is 23h–25h from now
     if (hoursUntil >= 23 && hoursUntil <= 25 && !row.reminder24hSentAt) {
       const msg =
-        `🔔 Reserve Reminder: The booking window for ${restaurant.name} opens TOMORROW at ${openTimeStr} UTC.\n\n` +
-        `Your target: ${formatDate(row.desiredDate)} at ${formatTime(row.desiredTime)} for ${row.partySize} guest${row.partySize > 1 ? "s" : ""}.\n\n` +
-        `Platform: ${platformLabel(restaurant.platform)} — be ready to book the moment it opens!`;
+        `Reserve: ${restaurant.name} window opens TOMORROW at ${openTimeStr} UTC. ` +
+        `Target: ${formatDate(row.desiredDate)} at ${formatTime(row.desiredTime)} for ${row.partySize}. ` +
+        `Book on ${platformLabel(restaurant.platform)}!`;
 
       await sendSms(msg);
       await db
@@ -84,9 +84,9 @@ async function checkAndSendReminders() {
     // 30min reminder: window is 25–35 min from now
     if (minutesUntil >= 25 && minutesUntil <= 35 && !row.reminder30mSentAt) {
       const msg =
-        `⚡ Reserve Alert: The booking window for ${restaurant.name} opens in ~30 MINUTES at ${openTimeStr} UTC!\n\n` +
-        `Your target: ${formatDate(row.desiredDate)} at ${formatTime(row.desiredTime)} for ${row.partySize} guest${row.partySize > 1 ? "s" : ""}.\n\n` +
-        `Open ${platformLabel(restaurant.platform)} NOW and be ready to book!`;
+        `Reserve: ${restaurant.name} window opens in 30 MIN at ${openTimeStr} UTC! ` +
+        `Target: ${formatDate(row.desiredDate)} at ${formatTime(row.desiredTime)} for ${row.partySize}. ` +
+        `Open ${platformLabel(restaurant.platform)} NOW!`;
 
       await sendSms(msg);
       await db

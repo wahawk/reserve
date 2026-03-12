@@ -110,12 +110,9 @@ router.post("/reservations", async (req, res): Promise<void> => {
       : "TBD";
 
     const msg =
-      `✅ Reservation request tracked!\n\n` +
-      `🍽 ${restaurant.name} (${restaurant.city})\n` +
-      `📅 ${formatDate(row.desiredDate)} at ${formatTime(row.desiredTime)}\n` +
-      `👥 ${row.partySize} guest${row.partySize > 1 ? "s" : ""} · ${platformLabel[restaurant.platform] ?? restaurant.platform}\n\n` +
-      `⏰ Booking window opens: ${openStr}\n` +
-      `You'll get reminders 24h and 30min before.`;
+      `Reserve: ${restaurant.name} tracked! ` +
+      `${formatDate(row.desiredDate)} at ${formatTime(row.desiredTime)} for ${row.partySize}. ` +
+      `Book on ${platformLabel[restaurant.platform] ?? restaurant.platform} starting ${openStr}.`;
 
     sendSms(msg).catch((err) => console.error("[SMS] Confirmation failed:", err));
   }
