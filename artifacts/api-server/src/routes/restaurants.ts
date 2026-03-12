@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, ilike, and, or } from "drizzle-orm";
+import { eq, ilike, and } from "drizzle-orm";
 import { db, restaurantsTable } from "@workspace/db";
 import {
   CreateRestaurantBody,
@@ -13,6 +13,7 @@ import {
   SearchRestaurantsResponse,
   SearchRestaurantsQueryParams,
 } from "@workspace/api-zod";
+import { runRestaurantLookup } from "../restaurant-lookup";
 
 const router: IRouter = Router();
 
@@ -131,6 +132,60 @@ router.delete("/restaurants/:id", async (req, res): Promise<void> => {
   }
 
   res.sendStatus(204);
+});
+
+router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
+  const params = GetRestaurantParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(restaurantsTable)
+    .where(eq(restaurantsTable.id, params.data.id));
+
+  if (!existing) {
+    res.status(404).json({ error: "Restaurant not found" });
+    return;
+  }
+
+  const lookup = await runRestaurantLookup(existing.name, existing.city);
+  const windowSource = `AI lookup (${lookup.confidence} confidence)`;
+
+  const changes: Record<string, { old: unknown; new: unknown }> = {};
+  if (lookup.reservationWindowDays !== existing.reservationWindowDays) {
+    changes.reservationWindowDays = { old: existing.reservationWindowDays, new: lookup.reservationWindowDays };
+  }
+  if (lookup.reservationWindowTime !== existing.reservationWindowTime) {
+    changes.reservationWindowTime = { old: existing.reservationWindowTime, new: lookup.reservationWindowTime };
+  }
+  if (lookup.platform !== existing.platform && lookup.platform !== "unknown") {
+    changes.platform = { old: existing.platform, new: lookup.platform };
+  }
+
+  const updatePayload: Partial<typeof existing> = {
+    windowVerifiedAt: new Date(),
+    windowSource,
+  };
+
+  if (lookup.confidence === "high") {
+    if (lookup.reservationWindowDays !== null) updatePayload.reservationWindowDays = lookup.reservationWindowDays;
+    if (lookup.reservationWindowTime !== null) updatePayload.reservationWindowTime = lookup.reservationWindowTime;
+    if (lookup.platform !== "unknown") updatePayload.platform = lookup.platform as typeof existing.platform;
+    if (lookup.platformRestaurantId && !existing.platformRestaurantId) {
+      updatePayload.platformRestaurantId = lookup.platformRestaurantId;
+    }
+  }
+
+  const [updated] = await db
+    .update(restaurantsTable)
+    .set(updatePayload)
+    .where(eq(restaurantsTable.id, params.data.id))
+    .returning();
+
+  res.json({ restaurant: updated, changes, confidence: lookup.confidence, notes: lookup.notes });
 });
 
 export default router;

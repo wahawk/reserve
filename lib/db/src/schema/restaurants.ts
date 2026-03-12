@@ -13,6 +13,8 @@ export const restaurantsTable = pgTable("restaurants", {
   platformRestaurantId: text("platform_restaurant_id"),
   websiteUrl: text("website_url"),
   notes: text("notes"),
+  windowSource: text("window_source"),
+  windowVerifiedAt: timestamp("window_verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

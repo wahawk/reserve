@@ -115,6 +115,16 @@ export interface Restaurant {
    * @nullable
    */
   notes: string | null;
+  /**
+   * How the booking window was determined
+   * @nullable
+   */
+  windowSource: string | null;
+  /**
+   * When the window was last verified
+   * @nullable
+   */
+  windowVerifiedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,4 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { 
   useListRestaurants, 
   useCreateRestaurant, 
@@ -63,4 +63,40 @@ export function useRestaurantsMutations() {
   });
 
   return { create, update, remove };
+}
+
+export function useVerifyRestaurant() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/restaurants/${id}/verify`, { method: "POST" });
+      if (!res.ok) throw new Error("Verify failed");
+      return res.json() as Promise<{
+        restaurant: import("@workspace/api-client-react").Restaurant;
+        changes: Record<string, { old: unknown; new: unknown }>;
+        confidence: string;
+        notes: string | null;
+      }>;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: getListRestaurantsQueryKey() });
+      const changeCount = Object.keys(data.changes).length;
+      if (changeCount > 0) {
+        toast({
+          title: "Window data updated",
+          description: `AI found ${changeCount} change${changeCount > 1 ? "s" : ""} — review the updated details.`,
+        });
+      } else {
+        toast({
+          title: "Window verified",
+          description: `AI confirmed the booking window is still accurate (${data.confidence} confidence).`,
+        });
+      }
+    },
+    onError: () => {
+      toast({ title: "Verify failed", description: "Could not reach AI — try again.", variant: "destructive" });
+    },
+  });
 }

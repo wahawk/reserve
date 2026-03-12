@@ -23,6 +23,7 @@ const formSchema = z.object({
   platformRestaurantId: z.string().optional().nullable(),
   websiteUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")).nullable(),
   notes: z.string().optional().nullable(),
+  windowSource: z.string().optional().nullable(),
 });
 
 const confidenceConfig = {
@@ -84,6 +85,7 @@ export function RestaurantFormDialog({ restaurant, trigger }: RestaurantFormDial
       platformRestaurantId: restaurant?.platformRestaurantId ?? "",
       websiteUrl: restaurant?.websiteUrl ?? "",
       notes: restaurant?.notes ?? "",
+      windowSource: restaurant?.windowSource ?? "",
     },
   });
 
@@ -106,6 +108,7 @@ export function RestaurantFormDialog({ restaurant, trigger }: RestaurantFormDial
             platformRestaurantId: result.platformRestaurantId ?? "",
             websiteUrl: result.websiteUrl ?? "",
             notes: "",
+            windowSource: `AI lookup (${result.confidence} confidence)`,
           });
           setShowAdvanced(true);
         },
@@ -121,6 +124,7 @@ export function RestaurantFormDialog({ restaurant, trigger }: RestaurantFormDial
       platformRestaurantId: values.platformRestaurantId || null,
       websiteUrl: values.websiteUrl || null,
       notes: values.notes || null,
+      windowSource: values.windowSource || (isEditing ? undefined : "Manually entered") || null,
     };
 
     if (isEditing) {
@@ -360,6 +364,19 @@ export function RestaurantFormDialog({ restaurant, trigger }: RestaurantFormDial
                             <Textarea
                               placeholder="Any tips, tricks, or special booking notes..."
                               className="resize-none"
+                              {...field}
+                              value={field.value || ""}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="windowSource" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>How window was determined <span className="text-muted-foreground font-normal">(optional)</span></FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder='e.g. "AI lookup (high confidence)" or "Called restaurant"'
                               {...field}
                               value={field.value || ""}
                             />

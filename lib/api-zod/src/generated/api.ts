@@ -84,6 +84,8 @@ export const SearchRestaurantsResponseItem = zod.object({
     .string()
     .nullable()
     .describe("Additional notes about this restaurant"),
+  windowSource: zod.string().nullable().describe("How the booking window was determined"),
+  windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -119,6 +121,8 @@ export const ListRestaurantsResponseItem = zod.object({
     .string()
     .nullable()
     .describe("Additional notes about this restaurant"),
+  windowSource: zod.string().nullable().describe("How the booking window was determined"),
+  windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -137,6 +141,7 @@ export const CreateRestaurantBody = zod.object({
   platformRestaurantId: zod.string().nullish(),
   websiteUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
+  windowSource: zod.string().nullish(),
 });
 
 /**
@@ -171,6 +176,8 @@ export const GetRestaurantResponse = zod.object({
     .string()
     .nullable()
     .describe("Additional notes about this restaurant"),
+  windowSource: zod.string().nullable().describe("How the booking window was determined"),
+  windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -192,6 +199,7 @@ export const UpdateRestaurantBody = zod.object({
   platformRestaurantId: zod.string().nullish(),
   websiteUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
+  windowSource: zod.string().nullish(),
 });
 
 export const UpdateRestaurantResponse = zod.object({
@@ -219,6 +227,8 @@ export const UpdateRestaurantResponse = zod.object({
     .string()
     .nullable()
     .describe("Additional notes about this restaurant"),
+  windowSource: zod.string().nullable().describe("How the booking window was determined"),
+  windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });

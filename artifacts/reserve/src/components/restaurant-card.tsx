@@ -1,13 +1,12 @@
 import { Restaurant } from "@workspace/api-client-react";
 import { PlatformBadge } from "./platform-badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Utensils, Clock, MoreVertical, Edit2, Trash2, Globe, ExternalLink } from "lucide-react";
+import { MapPin, Utensils, Clock, MoreVertical, Edit2, Trash2, Globe, ExternalLink, RefreshCw, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RestaurantFormDialog } from "./forms/restaurant-form";
-import { useRestaurantsMutations } from "@/hooks/use-restaurants";
+import { useRestaurantsMutations, useVerifyRestaurant } from "@/hooks/use-restaurants";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
-// Resy uses short city codes, not full city names
 const RESY_CITY_CODES: Record<string, string> = {
   "chicago": "chi",
   "new york": "nyc",
@@ -37,15 +36,12 @@ function getResyCityCode(city: string): string {
 }
 
 function getPlatformUrl(restaurant: Restaurant): string | null {
-  const { platform, platformRestaurantId, name, city } = restaurant;
+  const { platform, platformRestaurantId, city } = restaurant;
 
   if (platform === "opentable") {
-    if (platformRestaurantId) {
-      return `https://www.opentable.com/r/${platformRestaurantId}`;
-    }
+    if (platformRestaurantId) return `https://www.opentable.com/r/${platformRestaurantId}`;
     return null;
   }
-
   if (platform === "resy") {
     if (platformRestaurantId) {
       const cityCode = getResyCityCode(city);
@@ -53,14 +49,10 @@ function getPlatformUrl(restaurant: Restaurant): string | null {
     }
     return null;
   }
-
   if (platform === "tock") {
-    if (platformRestaurantId) {
-      return `https://www.exploretock.com/${platformRestaurantId}`;
-    }
+    if (platformRestaurantId) return `https://www.exploretock.com/${platformRestaurantId}`;
     return null;
   }
-
   return null;
 }
 
@@ -70,9 +62,28 @@ const platformLabel: Record<string, string> = {
   tock: "Tock",
 };
 
+function formatVerifiedAt(dateStr: string | null | undefined): string | null {
+  if (!dateStr) return null;
+  const date = new Date(dateStr);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffMins = Math.floor(diffMs / (1000 * 60));
+
+  if (diffMins < 2) return "just now";
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays === 1) return "yesterday";
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
 export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
   const { remove } = useRestaurantsMutations();
+  const verify = useVerifyRestaurant();
   const platformUrl = getPlatformUrl(restaurant);
+  const verifiedAgo = formatVerifiedAt(restaurant.windowVerifiedAt);
 
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow duration-300 group">
@@ -105,6 +116,13 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
                     }
                   />
                   <DropdownMenuItem
+                    onSelect={() => verify.mutate(restaurant.id)}
+                    disabled={verify.isPending}
+                  >
+                    <RefreshCw className={`w-4 h-4 mr-2 ${verify.isPending ? "animate-spin" : ""}`} />
+                    Re-verify Window
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
                     className="text-destructive focus:bg-destructive/10"
                     onSelect={() => remove.mutate({ id: restaurant.id })}
                   >
@@ -130,6 +148,30 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
                   <span> at <strong className="text-primary">{restaurant.reservationWindowTime}</strong></span>
                 )}
               </p>
+
+              {/* Verification status row */}
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  {verifiedAgo ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
+                      <span>Verified {verifiedAgo}</span>
+                    </>
+                  ) : (
+                    <span className="italic">Not yet verified</span>
+                  )}
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 text-xs px-2 text-muted-foreground hover:text-foreground"
+                  onClick={() => verify.mutate(restaurant.id)}
+                  disabled={verify.isPending}
+                >
+                  <RefreshCw className={`w-3 h-3 mr-1 ${verify.isPending ? "animate-spin" : ""}`} />
+                  {verify.isPending ? "Verifying…" : "Verify"}
+                </Button>
+              </div>
             </div>
 
             {/* Links row */}
