@@ -16,6 +16,41 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
+ * Given a restaurant name and city, searches booking platforms (OpenTable, Resy, Tock) and uses AI to determine the platform and reservation window details.
+ * @summary Auto-discover restaurant platform and booking window
+ */
+export const LookupRestaurantBody = zod.object({
+  name: zod.string().describe("Restaurant name"),
+  city: zod.string().describe("City where the restaurant is located"),
+});
+
+export const LookupRestaurantResponse = zod.object({
+  name: zod.string(),
+  city: zod.string(),
+  cuisine: zod.string().nullable(),
+  platform: zod
+    .union([
+      zod.literal("opentable"),
+      zod.literal("resy"),
+      zod.literal("tock"),
+      zod.literal("unknown"),
+      zod.literal(null),
+    ])
+    .nullable(),
+  platformRestaurantId: zod.string().nullable(),
+  reservationWindowDays: zod.number().nullable(),
+  reservationWindowTime: zod.string().nullable(),
+  websiteUrl: zod.string().nullable(),
+  confidence: zod
+    .enum(["high", "medium", "low"])
+    .describe("How confident the AI is in the platform\/window data"),
+  notes: zod
+    .string()
+    .nullable()
+    .describe("AI-generated notes about the restaurant and booking"),
+});
+
+/**
  * Search for restaurants by name and/or city
  * @summary Search restaurants
  */

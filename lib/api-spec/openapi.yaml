@@ -28,6 +28,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 
+  /restaurants/lookup:
+    post:
+      operationId: lookupRestaurant
+      tags: [restaurants]
+      summary: Auto-discover restaurant platform and booking window
+      description: Given a restaurant name and city, searches booking platforms (OpenTable, Resy, Tock) and uses AI to determine the platform and reservation window details.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LookupRestaurantBody"
+      responses:
+        "200":
+          description: Lookup result with discovered platform and window info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LookupRestaurantResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /restaurants/search:
     get:
       operationId: searchRestaurants
@@ -288,6 +314,58 @@ components:
           type: string
       required:
         - status
+
+    LookupRestaurantBody:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Restaurant name
+        city:
+          type: string
+          description: City where the restaurant is located
+      required:
+        - name
+        - city
+
+    LookupRestaurantResult:
+      type: object
+      properties:
+        name:
+          type: string
+        city:
+          type: string
+        cuisine:
+          type: ["string", "null"]
+        platform:
+          type: ["string", "null"]
+          enum: [opentable, resy, tock, unknown, null]
+        platformRestaurantId:
+          type: ["string", "null"]
+        reservationWindowDays:
+          type: ["integer", "null"]
+        reservationWindowTime:
+          type: ["string", "null"]
+        websiteUrl:
+          type: ["string", "null"]
+        confidence:
+          type: string
+          enum: [high, medium, low]
+          description: How confident the AI is in the platform/window data
+        notes:
+          type: ["string", "null"]
+          description: AI-generated notes about the restaurant and booking
+      required:
+        - name
+        - city
+        - cuisine
+        - platform
+        - platformRestaurantId
+        - reservationWindowDays
+        - reservationWindowTime
+        - websiteUrl
+        - confidence
+        - notes
 
     ErrorResponse:
       type: object

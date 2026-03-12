@@ -9,6 +9,63 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface LookupRestaurantBody {
+  /** Restaurant name */
+  name: string;
+  /** City where the restaurant is located */
+  city: string;
+}
+
+/**
+ * @nullable
+ */
+export type LookupRestaurantResultPlatform =
+  | (typeof LookupRestaurantResultPlatform)[keyof typeof LookupRestaurantResultPlatform]
+  | null;
+
+export const LookupRestaurantResultPlatform = {
+  opentable: "opentable",
+  resy: "resy",
+  tock: "tock",
+  unknown: "unknown",
+} as const;
+
+/**
+ * How confident the AI is in the platform/window data
+ */
+export type LookupRestaurantResultConfidence =
+  (typeof LookupRestaurantResultConfidence)[keyof typeof LookupRestaurantResultConfidence];
+
+export const LookupRestaurantResultConfidence = {
+  high: "high",
+  medium: "medium",
+  low: "low",
+} as const;
+
+export interface LookupRestaurantResult {
+  name: string;
+  city: string;
+  /** @nullable */
+  cuisine: string | null;
+  /** @nullable */
+  platform: LookupRestaurantResultPlatform;
+  /** @nullable */
+  platformRestaurantId: string | null;
+  /** @nullable */
+  reservationWindowDays: number | null;
+  /** @nullable */
+  reservationWindowTime: string | null;
+  /** @nullable */
+  websiteUrl: string | null;
+  /** How confident the AI is in the platform/window data */
+  confidence: LookupRestaurantResultConfidence;
+  /**
+   * AI-generated notes about the restaurant and booking
+   * @nullable
+   */
+  notes: string | null;
+}
+
 export interface ErrorResponse {
   error: string;
 }

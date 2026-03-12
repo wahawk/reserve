@@ -21,6 +21,8 @@ import type {
   CreateRestaurantBody,
   ErrorResponse,
   HealthStatus,
+  LookupRestaurantBody,
+  LookupRestaurantResult,
   ReservationRequest,
   Restaurant,
   SearchRestaurantsParams,
@@ -112,6 +114,93 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Given a restaurant name and city, searches booking platforms (OpenTable, Resy, Tock) and uses AI to determine the platform and reservation window details.
+ * @summary Auto-discover restaurant platform and booking window
+ */
+export const getLookupRestaurantUrl = () => {
+  return `/api/restaurants/lookup`;
+};
+
+export const lookupRestaurant = async (
+  lookupRestaurantBody: LookupRestaurantBody,
+  options?: RequestInit,
+): Promise<LookupRestaurantResult> => {
+  return customFetch<LookupRestaurantResult>(getLookupRestaurantUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(lookupRestaurantBody),
+  });
+};
+
+export const getLookupRestaurantMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof lookupRestaurant>>,
+    TError,
+    { data: BodyType<LookupRestaurantBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof lookupRestaurant>>,
+  TError,
+  { data: BodyType<LookupRestaurantBody> },
+  TContext
+> => {
+  const mutationKey = ["lookupRestaurant"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof lookupRestaurant>>,
+    { data: BodyType<LookupRestaurantBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return lookupRestaurant(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type LookupRestaurantMutationResult = NonNullable<
+  Awaited<ReturnType<typeof lookupRestaurant>>
+>;
+export type LookupRestaurantMutationBody = BodyType<LookupRestaurantBody>;
+export type LookupRestaurantMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Auto-discover restaurant platform and booking window
+ */
+export const useLookupRestaurant = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof lookupRestaurant>>,
+    TError,
+    { data: BodyType<LookupRestaurantBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof lookupRestaurant>>,
+  TError,
+  { data: BodyType<LookupRestaurantBody> },
+  TContext
+> => {
+  return useMutation(getLookupRestaurantMutationOptions(options));
+};
 
 /**
  * Search for restaurants by name and/or city
