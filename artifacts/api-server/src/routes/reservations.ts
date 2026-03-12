@@ -8,6 +8,7 @@ import {
   DeleteReservationParams,
   GetReservationParams,
 } from "@workspace/api-zod";
+import { sendSms, isSmsConfigured } from "../sms";
 
 const router: IRouter = Router();
 
@@ -89,6 +90,35 @@ router.post("/reservations", async (req, res): Promise<void> => {
     restaurant.reservationWindowDays,
     restaurant.reservationWindowTime
   );
+
+  if (isSmsConfigured()) {
+    const formatDate = (d: string) => {
+      const [y, m, day] = d.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, day)).toLocaleDateString("en-US", {
+        weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
+      });
+    };
+    const formatTime = (t: string) => {
+      const [h, min] = t.split(":").map(Number);
+      return `${h % 12 || 12}:${String(min).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+    };
+    const platformLabel: Record<string, string> = { opentable: "OpenTable", resy: "Resy", tock: "Tock" };
+    const openStr = bookingOpenDate
+      ? new Date(bookingOpenDate).toLocaleString("en-US", {
+          weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC"
+        }) + " UTC"
+      : "TBD";
+
+    const msg =
+      `✅ Reservation request tracked!\n\n` +
+      `🍽 ${restaurant.name} (${restaurant.city})\n` +
+      `📅 ${formatDate(row.desiredDate)} at ${formatTime(row.desiredTime)}\n` +
+      `👥 ${row.partySize} guest${row.partySize > 1 ? "s" : ""} · ${platformLabel[restaurant.platform] ?? restaurant.platform}\n\n` +
+      `⏰ Booking window opens: ${openStr}\n` +
+      `You'll get reminders 24h and 30min before.`;
+
+    sendSms(msg).catch((err) => console.error("[SMS] Confirmation failed:", err));
+  }
 
   res.status(201).json({ ...row, restaurant, bookingOpenDate });
 });
