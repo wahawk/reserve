@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ReservationRequest } from "@workspace/api-client-react";
 import { useReservationsMutations } from "@/hooks/use-reservations";
@@ -11,7 +11,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useState } from "react";
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, CalendarClock } from "lucide-react";
 
 const formSchema = z.object({
   restaurantId: z.coerce.number().min(1, "Restaurant is required"),
@@ -25,6 +25,47 @@ const formSchema = z.object({
 interface ReservationFormDialogProps {
   reservation?: ReservationRequest;
   trigger?: React.ReactNode;
+}
+
+function FurthestDateCallout({ restaurantId, restaurants }: {
+  restaurantId: number;
+  restaurants: import("@workspace/api-client-react").Restaurant[];
+}) {
+  const restaurant = restaurants.find(r => r.id === restaurantId);
+  if (!restaurant || !restaurant.reservationWindowDays) return null;
+
+  const today = new Date();
+  const furthest = new Date(today);
+  furthest.setDate(today.getDate() + restaurant.reservationWindowDays);
+
+  const formatted = furthest.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const windowTime = restaurant.reservationWindowTime
+    ? new Date(`1970-01-01T${restaurant.reservationWindowTime}`).toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
+
+  return (
+    <div className="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm">
+      <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+      <div>
+        <p className="font-medium text-amber-900">
+          Reservations available through <span className="font-semibold">{formatted}</span>
+        </p>
+        <p className="mt-0.5 text-amber-700">
+          Dates beyond this aren't bookable yet — they open {restaurant.reservationWindowDays} days in advance
+          {windowTime ? ` at ${windowTime}` : ""}.
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export function ReservationFormDialog({ reservation, trigger }: ReservationFormDialogProps) {
@@ -59,6 +100,7 @@ export function ReservationFormDialog({ reservation, trigger }: ReservationFormD
     }
   };
 
+  const selectedRestaurantId = useWatch({ control: form.control, name: "restaurantId" });
   const isPending = create.isPending || update.isPending;
 
   return (
@@ -97,6 +139,8 @@ export function ReservationFormDialog({ reservation, trigger }: ReservationFormD
                 <FormMessage />
               </FormItem>
             )} />
+
+            <FurthestDateCallout restaurantId={Number(selectedRestaurantId)} restaurants={restaurants} />
 
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="desiredDate" render={({ field }) => (
