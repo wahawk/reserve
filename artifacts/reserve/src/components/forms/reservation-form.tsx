@@ -34,7 +34,7 @@ function normalizeTime(val: unknown): unknown {
 const formSchema = z.object({
   restaurantId: z.coerce.number().min(1, "Restaurant is required"),
   desiredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
-  desiredTime: z.preprocess(normalizeTime, z.string().regex(/^\d{2}:\d{2}$/, "Invalid time")),
+  desiredTime: z.string().min(1, "Time is required"),
   partySize: z.coerce.number().min(1, "At least 1 person"),
   status: z.enum(["pending", "monitoring", "booked", "failed", "cancelled"]).optional(),
   notes: z.string().optional().nullable()
@@ -104,12 +104,13 @@ export function ReservationFormDialog({ reservation, trigger }: ReservationFormD
   });
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
+    const normalized = { ...values, desiredTime: normalizeTime(values.desiredTime) as string };
     if (reservation) {
-      update.mutate({ id: reservation.id, data: values }, {
+      update.mutate({ id: reservation.id, data: normalized }, {
         onSuccess: () => setOpen(false)
       });
     } else {
-      create.mutate({ data: values }, {
+      create.mutate({ data: normalized }, {
         onSuccess: () => {
           setOpen(false);
           form.reset();
@@ -171,7 +172,13 @@ export function ReservationFormDialog({ reservation, trigger }: ReservationFormD
               <FormField control={form.control} name="desiredTime" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Desired Time</FormLabel>
-                  <FormControl><Input type="time" {...field} /></FormControl>
+                  <FormControl>
+                    <Input
+                      type="time"
+                      {...field}
+                      onChange={(e) => field.onChange(normalizeTime(e.target.value))}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
