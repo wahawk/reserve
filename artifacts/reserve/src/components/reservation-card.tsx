@@ -23,6 +23,13 @@ export function ReservationCard({ reservation }: { reservation: ReservationReque
 
   const parsedDate = parseISO(reservation.desiredDate);
 
+  const formatTime12h = (time: string) => {
+    const [h, m] = time.split(":").map(Number);
+    const period = h >= 12 ? "PM" : "AM";
+    const hour = h % 12 || 12;
+    return `${hour}:${String(m).padStart(2, "0")} ${period}`;
+  };
+
   return (
     <Card className="hover:shadow-md transition-all duration-300 border-border/60">
       <CardContent className="p-6">
@@ -41,7 +48,7 @@ export function ReservationCard({ reservation }: { reservation: ReservationReque
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" /> Time</span>
-            <span className="font-medium text-sm">{reservation.desiredTime}</span>
+            <span className="font-medium text-sm">{formatTime12h(reservation.desiredTime)}</span>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Party</span>
