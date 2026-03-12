@@ -78,12 +78,25 @@ export function useVerifyRestaurant() {
         changes: Record<string, { old: unknown; new: unknown }>;
         confidence: string;
         notes: string | null;
+        availability: { status: string; details: string; method: string; checkedDates: { date: string; label: string; hasSlots: boolean | null }[] } | null;
       }>;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: getListRestaurantsQueryKey() });
+      const avail = data.availability as { status: string; details: string } | null;
       const changeCount = Object.keys(data.changes).length;
-      if (changeCount > 0) {
+
+      if (avail && avail.status !== "unknown") {
+        const titles: Record<string, string> = {
+          confirmed: "Window confirmed by live check ✓",
+          longer: "Window may be longer than stored",
+          shorter: "Window may be shorter than stored",
+        };
+        toast({
+          title: titles[avail.status] ?? "Verification complete",
+          description: avail.details,
+        });
+      } else if (changeCount > 0) {
         toast({
           title: "Window data updated",
           description: `AI found ${changeCount} change${changeCount > 1 ? "s" : ""} — review the updated details.`,
@@ -91,7 +104,7 @@ export function useVerifyRestaurant() {
       } else {
         toast({
           title: "Window verified",
-          description: `AI confirmed the booking window is still accurate (${data.confidence} confidence).`,
+          description: `AI confirmed the window (${data.confidence} confidence). Live platform check was inconclusive.`,
         });
       }
     },

@@ -14,6 +14,7 @@ import {
   SearchRestaurantsQueryParams,
 } from "@workspace/api-zod";
 import { runRestaurantLookup } from "../restaurant-lookup";
+import { checkWindowAvailability } from "../availability-check";
 
 const router: IRouter = Router();
 
@@ -151,18 +152,44 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
     return;
   }
 
-  const lookup = await runRestaurantLookup(existing.name, existing.city);
-  const windowSource = `AI lookup (${lookup.confidence} confidence)`;
+  // Run AI lookup + live platform availability check in parallel
+  const [lookup, availability] = await Promise.all([
+    runRestaurantLookup(existing.name, existing.city),
+    existing.reservationWindowDays
+      ? checkWindowAvailability(
+          existing.platform,
+          existing.platformRestaurantId,
+          existing.city,
+          existing.reservationWindowDays
+        )
+      : Promise.resolve(null),
+  ]);
+
+  // Build windowSource reflecting what was actually used
+  const liveCheckDone = availability && availability.status !== "unknown" && availability.method !== "none";
+  const windowSource = liveCheckDone
+    ? `Live platform check (${availability!.method}) + AI (${lookup.confidence} confidence)`
+    : `AI lookup (${lookup.confidence} confidence)`;
 
   const changes: Record<string, { old: unknown; new: unknown }> = {};
-  if (lookup.reservationWindowDays !== existing.reservationWindowDays) {
-    changes.reservationWindowDays = { old: existing.reservationWindowDays, new: lookup.reservationWindowDays };
+
+  // If live check says window is longer, update stored windowDays
+  if (availability?.status === "longer" && existing.reservationWindowDays) {
+    const suggestedDays = existing.reservationWindowDays + 14;
+    changes.reservationWindowDays = { old: existing.reservationWindowDays, new: `≥${suggestedDays} (detected by live check)` };
   }
-  if (lookup.reservationWindowTime !== existing.reservationWindowTime) {
-    changes.reservationWindowTime = { old: existing.reservationWindowTime, new: lookup.reservationWindowTime };
-  }
-  if (lookup.platform !== existing.platform && lookup.platform !== "unknown") {
-    changes.platform = { old: existing.platform, new: lookup.platform };
+
+  // AI changes (applied when confidence is high and live check didn't contradict)
+  if (lookup.confidence === "high" && availability?.status !== "shorter") {
+    if (lookup.reservationWindowDays !== null && lookup.reservationWindowDays !== existing.reservationWindowDays) {
+      changes.reservationWindowDays = { old: existing.reservationWindowDays, new: lookup.reservationWindowDays };
+    }
+    if (lookup.reservationWindowTime !== null && lookup.reservationWindowTime !== existing.reservationWindowTime) {
+      changes.reservationWindowTime = { old: existing.reservationWindowTime, new: lookup.reservationWindowTime };
+    }
+    if (lookup.platform !== "unknown" && lookup.platform !== existing.platform) {
+      changes.platform = { old: existing.platform, new: lookup.platform };
+    }
   }
 
   const updatePayload: Partial<typeof existing> = {
@@ -185,7 +212,13 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
     .where(eq(restaurantsTable.id, params.data.id))
     .returning();
 
-  res.json({ restaurant: updated, changes, confidence: lookup.confidence, notes: lookup.notes });
+  res.json({
+    restaurant: updated,
+    changes,
+    confidence: lookup.confidence,
+    notes: lookup.notes,
+    availability: availability ?? null,
+  });
 });
 
 export default router;
