@@ -1,14 +1,49 @@
 import { Restaurant } from "@workspace/api-client-react";
 import { PlatformBadge } from "./platform-badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Utensils, Clock, MoreVertical, Edit2, Trash2 } from "lucide-react";
+import { MapPin, Utensils, Clock, MoreVertical, Edit2, Trash2, Globe, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RestaurantFormDialog } from "./forms/restaurant-form";
 import { useRestaurantsMutations } from "@/hooks/use-restaurants";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
+function getPlatformUrl(restaurant: Restaurant): string | null {
+  const { platform, platformRestaurantId, name, city } = restaurant;
+
+  if (platform === "opentable") {
+    if (platformRestaurantId && /^\d+$/.test(platformRestaurantId)) {
+      return `https://www.opentable.com/r/${platformRestaurantId}`;
+    }
+    return `https://www.opentable.com/s/?term=${encodeURIComponent(name)}&metroId=`;
+  }
+
+  if (platform === "resy") {
+    if (platformRestaurantId) {
+      const citySlug = city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      return `https://resy.com/cities/${citySlug}/${platformRestaurantId}`;
+    }
+    return `https://resy.com/?query=${encodeURIComponent(name)}`;
+  }
+
+  if (platform === "tock") {
+    if (platformRestaurantId) {
+      return `https://www.exploretock.com/${platformRestaurantId}`;
+    }
+    return `https://www.exploretock.com/search?query=${encodeURIComponent(name)}`;
+  }
+
+  return null;
+}
+
+const platformLabel: Record<string, string> = {
+  opentable: "OpenTable",
+  resy: "Resy",
+  tock: "Tock",
+};
+
 export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
   const { remove } = useRestaurantsMutations();
+  const platformUrl = getPlatformUrl(restaurant);
 
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow duration-300 group">
@@ -24,7 +59,7 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
             </div>
             <div className="flex items-center gap-2">
               <PlatformBadge platform={restaurant.platform} />
-              
+
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
@@ -32,15 +67,18 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <RestaurantFormDialog 
-                    restaurant={restaurant} 
+                  <RestaurantFormDialog
+                    restaurant={restaurant}
                     trigger={
                       <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
                         <Edit2 className="w-4 h-4 mr-2" /> Edit
                       </DropdownMenuItem>
-                    } 
+                    }
                   />
-                  <DropdownMenuItem className="text-destructive focus:bg-destructive/10" onSelect={() => remove.mutate({ id: restaurant.id })}>
+                  <DropdownMenuItem
+                    className="text-destructive focus:bg-destructive/10"
+                    onSelect={() => remove.mutate({ id: restaurant.id })}
+                  >
                     <Trash2 className="w-4 h-4 mr-2" /> Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -48,20 +86,52 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
             </div>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-border/50">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" /> Booking Window
-            </h4>
-            <p className="text-sm font-medium">
-              {restaurant.reservationWindowDays ? (
-                <span>Opens <strong className="text-primary">{restaurant.reservationWindowDays} days</strong> in advance</span>
-              ) : (
-                <span>Window <strong className="text-primary">unknown</strong></span>
-              )}
-              {restaurant.reservationWindowTime && (
-                <span> at <strong className="text-primary">{restaurant.reservationWindowTime}</strong></span>
-              )}
-            </p>
+          <div className="mt-4 pt-4 border-t border-border/50 space-y-3">
+            <div>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5" /> Booking Window
+              </h4>
+              <p className="text-sm font-medium">
+                {restaurant.reservationWindowDays ? (
+                  <span>Opens <strong className="text-primary">{restaurant.reservationWindowDays} days</strong> in advance</span>
+                ) : (
+                  <span>Window <strong className="text-primary">unknown</strong></span>
+                )}
+                {restaurant.reservationWindowTime && (
+                  <span> at <strong className="text-primary">{restaurant.reservationWindowTime}</strong></span>
+                )}
+              </p>
+            </div>
+
+            {/* Links row */}
+            {(restaurant.websiteUrl || platformUrl) && (
+              <div className="flex items-center gap-3 flex-wrap">
+                {restaurant.websiteUrl && (
+                  <a
+                    href={restaurant.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    Website
+                    <ExternalLink className="w-3 h-3 opacity-60" />
+                  </a>
+                )}
+                {platformUrl && restaurant.platform !== "unknown" && (
+                  <a
+                    href={platformUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Book on {platformLabel[restaurant.platform] ?? restaurant.platform}
+                    <ExternalLink className="w-3 h-3 opacity-60" />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </CardContent>
