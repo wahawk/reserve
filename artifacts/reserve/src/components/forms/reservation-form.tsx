@@ -13,10 +13,28 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { useState } from "react";
 import { CalendarPlus, CalendarClock } from "lucide-react";
 
+function normalizeTime(val: unknown): unknown {
+  if (typeof val !== "string") return val;
+  // Convert "07:30 PM" / "7:30PM" → "19:30"
+  const match = val.trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+  if (match) {
+    let hours = parseInt(match[1], 10);
+    const minutes = match[2];
+    const period = match[3].toUpperCase();
+    if (period === "AM" && hours === 12) hours = 0;
+    if (period === "PM" && hours !== 12) hours += 12;
+    return `${String(hours).padStart(2, "0")}:${minutes}`;
+  }
+  // Strip seconds if present: "19:30:00" → "19:30"
+  const stripped = val.trim().match(/^(\d{2}:\d{2})(?::\d{2})?$/);
+  if (stripped) return stripped[1];
+  return val;
+}
+
 const formSchema = z.object({
   restaurantId: z.coerce.number().min(1, "Restaurant is required"),
   desiredDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
-  desiredTime: z.string().regex(/^\d{2}:\d{2}$/, "Format: HH:MM"),
+  desiredTime: z.preprocess(normalizeTime, z.string().regex(/^\d{2}:\d{2}$/, "Invalid time")),
   partySize: z.coerce.number().min(1, "At least 1 person"),
   status: z.enum(["pending", "monitoring", "booked", "failed", "cancelled"]).optional(),
   notes: z.string().optional().nullable()
