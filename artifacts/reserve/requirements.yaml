@@ -1,0 +1,15 @@
+packages:
+  "date-fns": "For elegant date formatting"
+  "react-hook-form": "For robust form state management"
+  "@hookform/resolvers": "For Zod schema validation in forms"
+  "zod": "For frontend form validation schemas"
+  "framer-motion": "For smooth, premium page transition animations"
+
+images:
+  - path: "artifacts/reserve/public/images/hero-dining.png"
+    description: "Elegant, dimly lit upscale restaurant interior, warm ambient lighting, empty tables with crisp white tablecloths, cinematic depth of field, luxurious atmosphere"
+    aspect_ratio: "16:9"
+
+notes:
+  - Assumes standard Shadcn UI components exist in the workspace at @/components/ui/*
+  - Integrates with generated Orval hooks from @workspace/api-client-react

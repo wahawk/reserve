@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Restaurant Reservation Assistant API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: restaurants
+    description: Restaurant operations
+  - name: reservations
+    description: Reservation request operations
 paths:
   /healthz:
     get:
@@ -24,6 +27,258 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /restaurants/search:
+    get:
+      operationId: searchRestaurants
+      tags: [restaurants]
+      summary: Search restaurants
+      description: Search for restaurants by name and/or city
+      parameters:
+        - name: query
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Restaurant name search term
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+          description: City to filter by
+      responses:
+        "200":
+          description: List of matching restaurants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Restaurant"
+
+  /restaurants:
+    get:
+      operationId: listRestaurants
+      tags: [restaurants]
+      summary: List all restaurants
+      responses:
+        "200":
+          description: List of all restaurants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Restaurant"
+    post:
+      operationId: createRestaurant
+      tags: [restaurants]
+      summary: Create a restaurant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRestaurantBody"
+      responses:
+        "201":
+          description: Created restaurant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Restaurant"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /restaurants/{id}:
+    get:
+      operationId: getRestaurant
+      tags: [restaurants]
+      summary: Get a restaurant by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Restaurant details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Restaurant"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateRestaurant
+      tags: [restaurants]
+      summary: Update a restaurant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRestaurantBody"
+      responses:
+        "200":
+          description: Updated restaurant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Restaurant"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteRestaurant
+      tags: [restaurants]
+      summary: Delete a restaurant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reservations:
+    get:
+      operationId: listReservations
+      tags: [reservations]
+      summary: List all reservation requests
+      responses:
+        "200":
+          description: List of reservation requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReservationRequest"
+    post:
+      operationId: createReservation
+      tags: [reservations]
+      summary: Create a reservation request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReservationBody"
+      responses:
+        "201":
+          description: Created reservation request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationRequest"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reservations/{id}:
+    get:
+      operationId: getReservation
+      tags: [reservations]
+      summary: Get a reservation request by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Reservation request details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationRequest"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateReservation
+      tags: [reservations]
+      summary: Update a reservation request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReservationBody"
+      responses:
+        "200":
+          description: Updated reservation request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationRequest"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteReservation
+      tags: [reservations]
+      summary: Delete a reservation request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +289,196 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Restaurant:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        city:
+          type: string
+        cuisine:
+          type: string
+        platform:
+          type: string
+          enum: [opentable, resy, tock, unknown]
+          description: Booking platform the restaurant uses
+        reservationWindowDays:
+          type: ["integer", "null"]
+          description: How many days in advance reservations open
+        reservationWindowTime:
+          type: ["string", "null"]
+          description: Time of day (HH:MM format, 24h) when reservations open
+        platformRestaurantId:
+          type: ["string", "null"]
+          description: ID or slug of the restaurant on the booking platform
+        websiteUrl:
+          type: ["string", "null"]
+          description: Restaurant website
+        notes:
+          type: ["string", "null"]
+          description: Additional notes about this restaurant
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - city
+        - cuisine
+        - platform
+        - reservationWindowDays
+        - reservationWindowTime
+        - platformRestaurantId
+        - websiteUrl
+        - notes
+        - createdAt
+        - updatedAt
+
+    CreateRestaurantBody:
+      type: object
+      properties:
+        name:
+          type: string
+        city:
+          type: string
+        cuisine:
+          type: string
+        platform:
+          type: string
+          enum: [opentable, resy, tock, unknown]
+        reservationWindowDays:
+          type: ["integer", "null"]
+        reservationWindowTime:
+          type: ["string", "null"]
+        platformRestaurantId:
+          type: ["string", "null"]
+        websiteUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - name
+        - city
+        - cuisine
+        - platform
+
+    UpdateRestaurantBody:
+      type: object
+      properties:
+        name:
+          type: string
+        city:
+          type: string
+        cuisine:
+          type: string
+        platform:
+          type: string
+          enum: [opentable, resy, tock, unknown]
+        reservationWindowDays:
+          type: ["integer", "null"]
+        reservationWindowTime:
+          type: ["string", "null"]
+        platformRestaurantId:
+          type: ["string", "null"]
+        websiteUrl:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    ReservationRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        restaurantId:
+          type: integer
+        restaurant:
+          $ref: "#/components/schemas/Restaurant"
+        desiredDate:
+          type: string
+          format: date
+          description: Desired reservation date (YYYY-MM-DD)
+        desiredTime:
+          type: string
+          description: Desired reservation time (HH:MM, 24h)
+        partySize:
+          type: integer
+          description: Number of guests
+        status:
+          type: string
+          enum: [pending, monitoring, booked, failed, cancelled]
+          description: Status of the reservation request
+        bookingOpenDate:
+          type: ["string", "null"]
+          format: date-time
+          description: Computed date/time when booking window opens
+        notes:
+          type: ["string", "null"]
+          description: Additional notes
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - restaurantId
+        - restaurant
+        - desiredDate
+        - desiredTime
+        - partySize
+        - status
+        - bookingOpenDate
+        - notes
+        - createdAt
+        - updatedAt
+
+    CreateReservationBody:
+      type: object
+      properties:
+        restaurantId:
+          type: integer
+        desiredDate:
+          type: string
+          description: Desired reservation date (YYYY-MM-DD)
+        desiredTime:
+          type: string
+          description: Desired reservation time (HH:MM, 24h)
+        partySize:
+          type: integer
+        notes:
+          type: ["string", "null"]
+      required:
+        - restaurantId
+        - desiredDate
+        - desiredTime
+        - partySize
+
+    UpdateReservationBody:
+      type: object
+      properties:
+        desiredDate:
+          type: string
+        desiredTime:
+          type: string
+        partySize:
+          type: integer
+        status:
+          type: string
+          enum: [pending, monitoring, booked, failed, cancelled]
+        notes:
+          type: ["string", "null"]

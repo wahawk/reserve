@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Restaurant Reservation Assistant"
+version = "1.0.0"
+id = "artifacts/reserve"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 22464
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/reserve run dev"
+
+[services.env]
+PORT = "22464"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/reserve", "run", "build"]
+publicDir = "artifacts/reserve/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"

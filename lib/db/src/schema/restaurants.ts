@@ -1,0 +1,26 @@
+import { pgTable, text, serial, integer, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const restaurantsTable = pgTable("restaurants", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  city: text("city").notNull(),
+  cuisine: text("cuisine").notNull(),
+  platform: text("platform").notNull().default("unknown"),
+  reservationWindowDays: integer("reservation_window_days"),
+  reservationWindowTime: text("reservation_window_time"),
+  platformRestaurantId: text("platform_restaurant_id"),
+  websiteUrl: text("website_url"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const insertRestaurantSchema = createInsertSchema(restaurantsTable).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertRestaurant = z.infer<typeof insertRestaurantSchema>;
+export type Restaurant = typeof restaurantsTable.$inferSelect;
