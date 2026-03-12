@@ -42,6 +42,17 @@ artifacts-monorepo/
 - **Restaurant Search**: Search by name and/or city
 - **Reservation Requests**: Create reservation requests specifying desired date, time, and party size. App computes exactly when the booking window opens.
 - **Dashboard**: Overview of tracked restaurants and active reservation requests
+- **SMS Reminders**: Twilio sends SMS alerts to TWILIO_TO_NUMBER at 24h and 30min before each reservation's booking window opens. Scheduler runs every 60s in the API server. Sent timestamps tracked in DB to prevent duplicates.
+
+## SMS / Twilio
+
+Twilio is integrated manually (not via Replit integration). Credentials stored as secrets:
+- `TWILIO_ACCOUNT_SID` — Account SID from Twilio console
+- `TWILIO_AUTH_TOKEN` — Auth token from Twilio console
+- `TWILIO_FROM_NUMBER` — Twilio sending number (e.g. +15551234567)
+- `TWILIO_TO_NUMBER` — Personal cell to receive alerts
+
+If re-adding, use `proposeIntegration` for the Twilio connector, or ask the user for the 4 credentials above and store as secrets. Do NOT use the Replit integration flow (user has dismissed it twice).
 
 ## Database Schema
 
