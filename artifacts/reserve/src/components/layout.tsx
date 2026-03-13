@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Utensils, Calendar, Search, Menu } from "lucide-react";
+import { Utensils, Calendar, Search, Menu, Github } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -10,6 +10,7 @@ export function Layout({ children }: { children: ReactNode }) {
     { href: "/", label: "Dashboard", icon: Utensils },
     { href: "/restaurants", label: "Restaurants", icon: Search },
     { href: "/reservations", label: "Reservations", icon: Calendar },
+    { href: "/github", label: "GitHub", icon: Github },
   ];
 
   return (

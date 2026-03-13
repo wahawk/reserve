@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Restaurants from "@/pages/restaurants";
 import Reservations from "@/pages/reservations";
 import Search from "@/pages/search";
+import GitHubPage from "@/pages/github";
 import NotFound from "@/pages/not-found";
 
 const queryClient = new QueryClient({
@@ -30,6 +31,7 @@ function App() {
               <Route path="/restaurants" component={Restaurants} />
               <Route path="/reservations" component={Reservations} />
               <Route path="/search" component={Search} />
+              <Route path="/github" component={GitHubPage} />
               <Route component={NotFound} />
             </Switch>
           </Layout>
