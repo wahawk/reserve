@@ -1,10 +1,10 @@
 import { Restaurant } from "@workspace/api-client-react";
 import { PlatformBadge } from "./platform-badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Utensils, Clock, MoreVertical, Edit2, Trash2, Globe, ExternalLink, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
+import { MapPin, Utensils, Clock, MoreVertical, Edit2, Trash2, Globe, ExternalLink, RefreshCw, CheckCircle2, AlertTriangle, Radio, StopCircle, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RestaurantFormDialog } from "./forms/restaurant-form";
-import { useRestaurantsMutations, useVerifyRestaurant } from "@/hooks/use-restaurants";
+import { useRestaurantsMutations, useVerifyRestaurant, useCalibrate } from "@/hooks/use-restaurants";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const RESY_CITY_CODES: Record<string, string> = {
@@ -82,8 +82,13 @@ function formatVerifiedAt(dateStr: string | null | undefined): string | null {
 export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
   const { remove } = useRestaurantsMutations();
   const verify = useVerifyRestaurant();
+  const calibrate = useCalibrate();
   const platformUrl = getPlatformUrl(restaurant);
   const verifiedAgo = formatVerifiedAt(restaurant.windowVerifiedAt);
+
+  const calibStatus = (restaurant as unknown as Record<string, unknown>).windowCalibrationStatus as string | null | undefined;
+  const calibObserved = (restaurant as unknown as Record<string, unknown>).windowObservedOpenTime as string | null | undefined;
+  const canCalibrate = restaurant.platform === "opentable" && !!restaurant.reservationWindowDays;
 
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow duration-300 group">
@@ -193,6 +198,60 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
                 </Button>
               </div>
             </div>
+
+            {/* Calibration section */}
+            {(canCalibrate || calibStatus) && (
+              <div className="mt-3 pt-3 border-t border-border/40">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs">
+                    {calibStatus === "polling" ? (
+                      <span className="flex items-center gap-1.5 text-amber-600">
+                        <Radio className="w-3.5 h-3.5 animate-pulse" />
+                        <span>Live calibration in progress…</span>
+                      </span>
+                    ) : calibStatus === "calibrated" && calibObserved ? (
+                      <span className="flex items-center gap-1.5 text-green-600">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Observed opening: <strong>{calibObserved}</strong></span>
+                      </span>
+                    ) : calibStatus === "inconclusive" ? (
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Calibration inconclusive — no slots seen within window</span>
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <FlaskConical className="w-3.5 h-3.5" />
+                        <span>Live calibration available</span>
+                      </span>
+                    )}
+                  </div>
+                  {calibStatus === "polling" ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 text-xs px-2 text-muted-foreground hover:text-foreground"
+                      onClick={() => calibrate.stop.mutate(restaurant.id)}
+                      disabled={calibrate.stop.isPending}
+                    >
+                      <StopCircle className="w-3 h-3 mr-1" />
+                      Stop
+                    </Button>
+                  ) : canCalibrate ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 text-xs px-2 text-muted-foreground hover:text-foreground"
+                      onClick={() => calibrate.start.mutate(restaurant.id)}
+                      disabled={calibrate.start.isPending}
+                    >
+                      <Radio className="w-3 h-3 mr-1" />
+                      {calibStatus ? "Re-calibrate" : "Calibrate"}
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            )}
 
             {/* Links row */}
             {(restaurant.websiteUrl || platformUrl) && (

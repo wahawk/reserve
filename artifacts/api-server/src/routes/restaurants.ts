@@ -264,4 +264,53 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
   });
 });
 
+// --- Calibration routes ---
+
+router.post("/restaurants/:id/calibrate", async (req, res): Promise<void> => {
+  const params = GetRestaurantParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: "Invalid ID" }); return; }
+
+  const [existing] = await db.select().from(restaurantsTable).where(eq(restaurantsTable.id, params.data.id));
+  if (!existing) { res.status(404).json({ error: "Restaurant not found" }); return; }
+
+  if (!existing.reservationWindowDays) {
+    res.status(400).json({ error: "Restaurant must have a reservation window (days) set before calibration can start." });
+    return;
+  }
+
+  if (existing.platform !== "opentable") {
+    res.status(400).json({ error: `Live calibration is currently only supported for OpenTable restaurants. This restaurant is on ${existing.platform}.` });
+    return;
+  }
+
+  const today = new Date();
+  const targetDate = new Date(today);
+  targetDate.setDate(today.getDate() + existing.reservationWindowDays);
+  const targetDateStr = targetDate.toISOString().split("T")[0];
+
+  const [updated] = await db.update(restaurantsTable).set({
+    windowCalibrationStatus: "polling",
+    windowCalibrationStartedAt: new Date(),
+  }).where(eq(restaurantsTable.id, params.data.id)).returning();
+
+  res.json({
+    restaurant: updated,
+    message: `Calibration started. Polling every 60 seconds for "${existing.name}" — watching for ${targetDateStr} (${existing.reservationWindowDays} days out) to become bookable.`,
+    targetDate: targetDateStr,
+  });
+});
+
+router.delete("/restaurants/:id/calibrate", async (req, res): Promise<void> => {
+  const params = GetRestaurantParams.safeParse(req.params);
+  if (!params.success) { res.status(400).json({ error: "Invalid ID" }); return; }
+
+  const [updated] = await db.update(restaurantsTable).set({
+    windowCalibrationStatus: null,
+    windowCalibrationStartedAt: null,
+  }).where(eq(restaurantsTable.id, params.data.id)).returning();
+
+  if (!updated) { res.status(404).json({ error: "Restaurant not found" }); return; }
+  res.json({ restaurant: updated, message: "Calibration stopped." });
+});
+
 export default router;

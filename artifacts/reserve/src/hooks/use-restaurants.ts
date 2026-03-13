@@ -65,6 +65,44 @@ export function useRestaurantsMutations() {
   return { create, update, remove };
 }
 
+export function useCalibrate() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const start = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/restaurants/${id}/calibrate`, { method: "POST" });
+      const data = await res.json() as { restaurant: import("@workspace/api-client-react").Restaurant; message: string; targetDate: string; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Failed to start calibration");
+      return data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: getListRestaurantsQueryKey() });
+      toast({
+        title: "Calibration started",
+        description: data.message,
+      });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Cannot calibrate", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const stop = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await fetch(`/api/restaurants/${id}/calibrate`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Failed to stop calibration");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: getListRestaurantsQueryKey() });
+      toast({ title: "Calibration stopped" });
+    },
+  });
+
+  return { start, stop };
+}
+
 export function useVerifyRestaurant() {
   const queryClient = useQueryClient();
   const { toast } = useToast();

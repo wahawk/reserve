@@ -16,6 +16,9 @@ export const restaurantsTable = pgTable("restaurants", {
   windowSource: text("window_source"),
   windowTimeConfidence: text("window_time_confidence"),
   windowVerifiedAt: timestamp("window_verified_at", { withTimezone: true }),
+  windowCalibrationStatus: text("window_calibration_status"),
+  windowObservedOpenTime: text("window_observed_open_time"),
+  windowCalibrationStartedAt: timestamp("window_calibration_started_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

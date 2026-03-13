@@ -87,6 +87,9 @@ export const SearchRestaurantsResponseItem = zod.object({
   windowSource: zod.string().nullable().describe("How the booking window was determined"),
   windowTimeConfidence: zod.string().nullable().describe("Confidence in the window opening time: high, medium, or low"),
   windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
+  windowCalibrationStatus: zod.string().nullable(),
+  windowObservedOpenTime: zod.string().nullable(),
+  windowCalibrationStartedAt: zod.date().nullable(),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -125,6 +128,9 @@ export const ListRestaurantsResponseItem = zod.object({
   windowSource: zod.string().nullable().describe("How the booking window was determined"),
   windowTimeConfidence: zod.string().nullable().describe("Confidence in the window opening time: high, medium, or low"),
   windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
+  windowCalibrationStatus: zod.string().nullable(),
+  windowObservedOpenTime: zod.string().nullable(),
+  windowCalibrationStartedAt: zod.date().nullable(),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -182,6 +188,9 @@ export const GetRestaurantResponse = zod.object({
   windowSource: zod.string().nullable().describe("How the booking window was determined"),
   windowTimeConfidence: zod.string().nullable().describe("Confidence in the window opening time: high, medium, or low"),
   windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
+  windowCalibrationStatus: zod.string().nullable(),
+  windowObservedOpenTime: zod.string().nullable(),
+  windowCalibrationStartedAt: zod.date().nullable(),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -235,6 +244,9 @@ export const UpdateRestaurantResponse = zod.object({
   windowSource: zod.string().nullable().describe("How the booking window was determined"),
   windowTimeConfidence: zod.string().nullable().describe("Confidence in the window opening time: high, medium, or low"),
   windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
+  windowCalibrationStatus: zod.string().nullable(),
+  windowObservedOpenTime: zod.string().nullable(),
+  windowCalibrationStartedAt: zod.date().nullable(),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
