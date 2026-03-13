@@ -197,6 +197,8 @@ export interface WindowCheckResult {
   details: string;
   method: string;
   checkedDates: { date: string; label: string; hasSlots: boolean | null }[];
+  /** Actual window days inferred from live data (e.g. latestDate on OpenTable page). Apply directly to DB. */
+  inferredWindowDays?: number;
 }
 
 export async function checkWindowAvailability(
@@ -257,37 +259,53 @@ export async function checkWindowAvailability(
     }
 
     const { earliestDate, latestDate, slotCount, earliestDaysOut } = pageAvail;
+
+    // latestDate = furthest date OpenTable shows slots for = actual booking window boundary
+    const today2 = new Date();
+    today2.setHours(0, 0, 0, 0);
+    const latestDaysOut = latestDate
+      ? Math.round((new Date(latestDate).getTime() - today2.getTime()) / (24 * 60 * 60 * 1000))
+      : null;
+
+    console.log(`[OpenTable] "${platformRestaurantId}": latestDate=${latestDate}, latestDaysOut=${latestDaysOut}`);
+
     const checkedDatesOT = [
       { date: earliestDate!, label: `earliest available slot (${earliestDaysOut}d out)`, hasSlots: true },
-      { date: latestDate!,   label: `latest visible slot`, hasSlots: true },
+      { date: latestDate!,   label: `latest visible slot (${latestDaysOut}d out — inferred window boundary)`, hasSlots: true },
     ];
 
-    // If earliest available is significantly beyond window → window might be longer
-    if (earliestDaysOut > windowDays + 3) {
+    // latestDaysOut is the inferred real window — always surface it so verify can update the DB
+    const inferredWindowDays = latestDaysOut ?? undefined;
+
+    // If latest slot is beyond the stored window → window is actually longer
+    if (latestDaysOut !== null && latestDaysOut > windowDays + 3) {
       return {
         status: "longer",
-        details: `Earliest available reservation is ${earliestDaysOut} days out (${earliestDate}), beyond the stored ${windowDays}-day window. Window may open further than stored, or near-window slots are fully booked.`,
+        details: `Latest visible slot is ${latestDaysOut} days out (${latestDate}), beyond the stored ${windowDays}-day window. Actual window is ~${latestDaysOut} days.`,
         method,
         checkedDates: checkedDatesOT,
+        inferredWindowDays,
       };
     }
 
     // Earliest available is at or before the window boundary → confirmed
-    if (earliestDaysOut <= windowDays) {
+    if (earliestDaysOut !== null && earliestDaysOut <= windowDays) {
       return {
         status: "confirmed",
-        details: `Availability found ${earliestDaysOut} days out (${earliestDate}) — within or at the ${windowDays}-day window. Window appears accurate.`,
+        details: `Availability found ${earliestDaysOut} days out (${earliestDate}) — within the ${windowDays}-day window. Window appears accurate (latest slot: ${latestDaysOut}d out).`,
         method,
         checkedDates: checkedDatesOT,
+        inferredWindowDays,
       };
     }
 
     // Within a few days of the window — close enough to call confirmed
     return {
       status: "confirmed",
-      details: `Earliest available reservation is ${earliestDaysOut} days out (${earliestDate}), close to the stored ${windowDays}-day window.`,
+      details: `Earliest available reservation is ${earliestDaysOut} days out (${earliestDate}), close to the stored ${windowDays}-day window (latest slot: ${latestDaysOut}d out).`,
       method,
       checkedDates: checkedDatesOT,
+      inferredWindowDays,
     };
   } else if (platform === "tock") {
     [atWindowSlots, justOutsideSlots, farOutsideSlots] = await Promise.all([

@@ -197,10 +197,10 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
 
   const changes: Record<string, { old: unknown; new: unknown }> = {};
 
-  // If live check says window is longer, update stored windowDays
-  if (availability?.status === "longer" && existing.reservationWindowDays) {
-    const suggestedDays = existing.reservationWindowDays + 14;
-    changes.reservationWindowDays = { old: existing.reservationWindowDays, new: `≥${suggestedDays} (detected by live check)` };
+  // Live-inferred window days (from latestDate on OpenTable page) — highest confidence source
+  const liveWindowDays = availability?.inferredWindowDays ?? null;
+  if (liveWindowDays !== null && liveWindowDays !== existing.reservationWindowDays) {
+    changes.reservationWindowDays = { old: existing.reservationWindowDays, new: liveWindowDays };
   }
 
   // Apply time refinement (always — time is critical)
@@ -209,13 +209,17 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
     changes.reservationWindowTime = { old: existing.reservationWindowTime, new: refinedTime };
   }
 
-  // AI changes for days/platform (applied when confidence is high and live check didn't contradict)
+  // AI changes for platform (applied when confidence is high and live check didn't contradict)
   if (lookup.confidence === "high" && availability?.status !== "shorter") {
-    if (lookup.reservationWindowDays !== null && lookup.reservationWindowDays !== existing.reservationWindowDays) {
-      changes.reservationWindowDays = { old: existing.reservationWindowDays, new: lookup.reservationWindowDays };
-    }
     if (lookup.platform !== "unknown" && lookup.platform !== existing.platform) {
       changes.platform = { old: existing.platform, new: lookup.platform };
+    }
+  }
+
+  // AI days fallback — only use if live data gave us nothing
+  if (liveWindowDays === null && lookup.confidence === "high" && availability?.status !== "shorter") {
+    if (lookup.reservationWindowDays !== null && lookup.reservationWindowDays !== existing.reservationWindowDays) {
+      changes.reservationWindowDays = { old: existing.reservationWindowDays, new: lookup.reservationWindowDays };
     }
   }
 
@@ -225,11 +229,17 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
     windowTimeConfidence: timeRefinement.windowTimeConfidence,
   };
 
+  // Apply live-inferred window days — takes priority over everything
+  if (liveWindowDays !== null) updatePayload.reservationWindowDays = liveWindowDays;
+
   // Apply refined time from the dedicated time-refinement call
   if (refinedTime) updatePayload.reservationWindowTime = refinedTime;
 
   if (lookup.confidence === "high") {
-    if (lookup.reservationWindowDays !== null) updatePayload.reservationWindowDays = lookup.reservationWindowDays;
+    // Only use AI days if live data gave us nothing
+    if (liveWindowDays === null && lookup.reservationWindowDays !== null) {
+      updatePayload.reservationWindowDays = lookup.reservationWindowDays;
+    }
     if (lookup.platform !== "unknown") updatePayload.platform = lookup.platform as typeof existing.platform;
     if (lookup.platformRestaurantId && !existing.platformRestaurantId) {
       updatePayload.platformRestaurantId = lookup.platformRestaurantId;
