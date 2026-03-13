@@ -88,7 +88,9 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
 
   const calibStatus = (restaurant as unknown as Record<string, unknown>).windowCalibrationStatus as string | null | undefined;
   const calibObserved = (restaurant as unknown as Record<string, unknown>).windowObservedOpenTime as string | null | undefined;
+  const calibFoundHour = (restaurant as unknown as Record<string, unknown>).windowCalibrationFoundHour as string | null | undefined;
   const canCalibrate = restaurant.platform === "opentable" && !!restaurant.reservationWindowDays;
+  const isActivelyPolling = calibStatus === "coarse" || calibStatus === "fine";
 
   return (
     <Card className="overflow-hidden hover:shadow-md transition-shadow duration-300 group">
@@ -203,34 +205,41 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
             {(canCalibrate || calibStatus) && (
               <div className="mt-3 pt-3 border-t border-border/40">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs">
-                    {calibStatus === "polling" ? (
+                  <div className="flex items-center gap-1.5 text-xs min-w-0">
+                    {calibStatus === "coarse" ? (
                       <span className="flex items-center gap-1.5 text-amber-600">
-                        <Radio className="w-3.5 h-3.5 animate-pulse" />
-                        <span>Live calibration in progress…</span>
+                        <Radio className="w-3.5 h-3.5 animate-pulse shrink-0" />
+                        <span>Phase 1: scanning hourly to find opening window…</span>
+                      </span>
+                    ) : calibStatus === "fine" ? (
+                      <span className="flex items-center gap-1.5 text-blue-600">
+                        <Radio className="w-3.5 h-3.5 animate-pulse shrink-0" />
+                        <span>
+                          Phase 2: polling every minute around <strong>{calibFoundHour ? `${calibFoundHour}:00` : "found hour"}</strong>…
+                        </span>
                       </span>
                     ) : calibStatus === "calibrated" && calibObserved ? (
                       <span className="flex items-center gap-1.5 text-green-600">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Observed opening: <strong>{calibObserved}</strong></span>
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>Calibrated: opens at <strong>{calibObserved}</strong></span>
                       </span>
                     ) : calibStatus === "inconclusive" ? (
                       <span className="flex items-center gap-1.5 text-muted-foreground">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                        <span>Calibration inconclusive — no slots seen within window</span>
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        <span>Inconclusive — no slots detected in window</span>
                       </span>
                     ) : (
                       <span className="flex items-center gap-1.5 text-muted-foreground">
-                        <FlaskConical className="w-3.5 h-3.5" />
+                        <FlaskConical className="w-3.5 h-3.5 shrink-0" />
                         <span>Live calibration available</span>
                       </span>
                     )}
                   </div>
-                  {calibStatus === "polling" ? (
+                  {isActivelyPolling ? (
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 text-xs px-2 text-muted-foreground hover:text-foreground"
+                      className="h-6 text-xs px-2 text-muted-foreground hover:text-foreground shrink-0"
                       onClick={() => calibrate.stop.mutate(restaurant.id)}
                       disabled={calibrate.stop.isPending}
                     >
@@ -241,7 +250,7 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 text-xs px-2 text-muted-foreground hover:text-foreground"
+                      className="h-6 text-xs px-2 text-muted-foreground hover:text-foreground shrink-0"
                       onClick={() => calibrate.start.mutate(restaurant.id)}
                       disabled={calibrate.start.isPending}
                     >

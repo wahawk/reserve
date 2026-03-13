@@ -90,6 +90,7 @@ export const SearchRestaurantsResponseItem = zod.object({
   windowCalibrationStatus: zod.string().nullable(),
   windowObservedOpenTime: zod.string().nullable(),
   windowCalibrationStartedAt: zod.date().nullable(),
+  windowCalibrationFoundHour: zod.string().nullable(),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -131,6 +132,7 @@ export const ListRestaurantsResponseItem = zod.object({
   windowCalibrationStatus: zod.string().nullable(),
   windowObservedOpenTime: zod.string().nullable(),
   windowCalibrationStartedAt: zod.date().nullable(),
+  windowCalibrationFoundHour: zod.string().nullable(),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -191,6 +193,7 @@ export const GetRestaurantResponse = zod.object({
   windowCalibrationStatus: zod.string().nullable(),
   windowObservedOpenTime: zod.string().nullable(),
   windowCalibrationStartedAt: zod.date().nullable(),
+  windowCalibrationFoundHour: zod.string().nullable(),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });
@@ -247,6 +250,7 @@ export const UpdateRestaurantResponse = zod.object({
   windowCalibrationStatus: zod.string().nullable(),
   windowObservedOpenTime: zod.string().nullable(),
   windowCalibrationStartedAt: zod.date().nullable(),
+  windowCalibrationFoundHour: zod.string().nullable(),
   createdAt: zod.date(),
   updatedAt: zod.date(),
 });

@@ -289,7 +289,7 @@ router.post("/restaurants/:id/calibrate", async (req, res): Promise<void> => {
   const targetDateStr = targetDate.toISOString().split("T")[0];
 
   const [updated] = await db.update(restaurantsTable).set({
-    windowCalibrationStatus: "polling",
+    windowCalibrationStatus: "coarse",
     windowCalibrationStartedAt: new Date(),
   }).where(eq(restaurantsTable.id, params.data.id)).returning();
 
