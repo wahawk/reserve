@@ -235,15 +235,18 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
   // Apply refined time from the dedicated time-refinement call
   if (refinedTime) updatePayload.reservationWindowTime = refinedTime;
 
+  // Apply AI platform/ID at high confidence
   if (lookup.confidence === "high") {
-    // Only use AI days if live data gave us nothing
-    if (liveWindowDays === null && lookup.reservationWindowDays !== null) {
-      updatePayload.reservationWindowDays = lookup.reservationWindowDays;
-    }
     if (lookup.platform !== "unknown") updatePayload.platform = lookup.platform as typeof existing.platform;
     if (lookup.platformRestaurantId && !existing.platformRestaurantId) {
       updatePayload.platformRestaurantId = lookup.platformRestaurantId;
     }
+  }
+
+  // Apply AI days as fallback when live data is unavailable — any confidence level
+  // (live data already applied above and takes priority; this only runs when liveWindowDays is null)
+  if (liveWindowDays === null && lookup.reservationWindowDays !== null) {
+    updatePayload.reservationWindowDays = lookup.reservationWindowDays;
   }
 
   const [updated] = await db
