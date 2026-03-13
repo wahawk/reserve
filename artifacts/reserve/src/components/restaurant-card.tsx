@@ -1,7 +1,7 @@
 import { Restaurant } from "@workspace/api-client-react";
 import { PlatformBadge } from "./platform-badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Utensils, Clock, MoreVertical, Edit2, Trash2, Globe, ExternalLink, RefreshCw, CheckCircle2 } from "lucide-react";
+import { MapPin, Utensils, Clock, MoreVertical, Edit2, Trash2, Globe, ExternalLink, RefreshCw, CheckCircle2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RestaurantFormDialog } from "./forms/restaurant-form";
 import { useRestaurantsMutations, useVerifyRestaurant } from "@/hooks/use-restaurants";
@@ -148,6 +148,26 @@ export function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
                   <span> at <strong className="text-primary">{restaurant.reservationWindowTime}</strong></span>
                 )}
               </p>
+              {restaurant.reservationWindowTime && (
+                <p className={`text-xs mt-0.5 flex items-center gap-1 ${
+                  restaurant.windowTimeConfidence === "high"
+                    ? "text-green-600"
+                    : restaurant.windowTimeConfidence === "low"
+                    ? "text-amber-600"
+                    : "text-muted-foreground"
+                }`}>
+                  {restaurant.windowTimeConfidence === "low" ? (
+                    <AlertTriangle className="w-3 h-3 shrink-0" />
+                  ) : null}
+                  {restaurant.windowTimeConfidence === "high"
+                    ? "Opening time confirmed"
+                    : restaurant.windowTimeConfidence === "medium"
+                    ? "Opening time estimated — verify before booking"
+                    : restaurant.windowTimeConfidence === "low"
+                    ? "Opening time uncertain — manually confirm"
+                    : "Opening time not yet verified"}
+                </p>
+              )}
 
               {/* Verification status row */}
               <div className="mt-2 flex items-center justify-between gap-2">

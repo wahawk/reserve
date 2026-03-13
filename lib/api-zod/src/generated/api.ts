@@ -85,6 +85,7 @@ export const SearchRestaurantsResponseItem = zod.object({
     .nullable()
     .describe("Additional notes about this restaurant"),
   windowSource: zod.string().nullable().describe("How the booking window was determined"),
+  windowTimeConfidence: zod.string().nullable().describe("Confidence in the window opening time: high, medium, or low"),
   windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
   createdAt: zod.date(),
   updatedAt: zod.date(),
@@ -122,6 +123,7 @@ export const ListRestaurantsResponseItem = zod.object({
     .nullable()
     .describe("Additional notes about this restaurant"),
   windowSource: zod.string().nullable().describe("How the booking window was determined"),
+  windowTimeConfidence: zod.string().nullable().describe("Confidence in the window opening time: high, medium, or low"),
   windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
   createdAt: zod.date(),
   updatedAt: zod.date(),
@@ -142,6 +144,7 @@ export const CreateRestaurantBody = zod.object({
   websiteUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
   windowSource: zod.string().nullish(),
+  windowTimeConfidence: zod.string().nullish(),
 });
 
 /**
@@ -177,6 +180,7 @@ export const GetRestaurantResponse = zod.object({
     .nullable()
     .describe("Additional notes about this restaurant"),
   windowSource: zod.string().nullable().describe("How the booking window was determined"),
+  windowTimeConfidence: zod.string().nullable().describe("Confidence in the window opening time: high, medium, or low"),
   windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
   createdAt: zod.date(),
   updatedAt: zod.date(),
@@ -200,6 +204,7 @@ export const UpdateRestaurantBody = zod.object({
   websiteUrl: zod.string().nullish(),
   notes: zod.string().nullish(),
   windowSource: zod.string().nullish(),
+  windowTimeConfidence: zod.string().nullish(),
 });
 
 export const UpdateRestaurantResponse = zod.object({
@@ -228,6 +233,7 @@ export const UpdateRestaurantResponse = zod.object({
     .nullable()
     .describe("Additional notes about this restaurant"),
   windowSource: zod.string().nullable().describe("How the booking window was determined"),
+  windowTimeConfidence: zod.string().nullable().describe("Confidence in the window opening time: high, medium, or low"),
   windowVerifiedAt: zod.date().nullable().describe("When the window was last verified"),
   createdAt: zod.date(),
   updatedAt: zod.date(),

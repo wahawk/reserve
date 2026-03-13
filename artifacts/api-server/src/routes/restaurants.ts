@@ -13,7 +13,7 @@ import {
   SearchRestaurantsResponse,
   SearchRestaurantsQueryParams,
 } from "@workspace/api-zod";
-import { runRestaurantLookup } from "../restaurant-lookup";
+import { runRestaurantLookup, refineBookingWindowTime } from "../restaurant-lookup";
 import { checkWindowAvailability } from "../availability-check";
 
 const router: IRouter = Router();
@@ -165,6 +165,30 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
       : Promise.resolve(null),
   ]);
 
+  // After we have live data, run a targeted time-refinement call with that context
+  const liveEarliestDaysOut = availability && "checkedDates" in availability
+    ? (availability.checkedDates[0]?.hasSlots
+        ? (() => {
+            const d = availability.checkedDates[0]?.date;
+            if (!d) return null;
+            const diff = Math.round((new Date(d).getTime() - Date.now()) / (24 * 60 * 60 * 1000));
+            return diff;
+          })()
+        : null)
+    : null;
+  const liveLatestDate = availability && "checkedDates" in availability
+    ? availability.checkedDates.at(-1)?.date ?? null
+    : null;
+
+  const timeRefinement = await refineBookingWindowTime(
+    existing.name,
+    existing.city,
+    existing.platform,
+    existing.reservationWindowDays ?? 30,
+    liveEarliestDaysOut,
+    liveLatestDate ?? null
+  );
+
   // Build windowSource reflecting what was actually used
   const liveCheckDone = availability && availability.status !== "unknown" && availability.method !== "none";
   const windowSource = liveCheckDone
@@ -179,13 +203,16 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
     changes.reservationWindowDays = { old: existing.reservationWindowDays, new: `≥${suggestedDays} (detected by live check)` };
   }
 
-  // AI changes (applied when confidence is high and live check didn't contradict)
+  // Apply time refinement (always — time is critical)
+  const refinedTime = timeRefinement.reservationWindowTime;
+  if (refinedTime && refinedTime !== existing.reservationWindowTime) {
+    changes.reservationWindowTime = { old: existing.reservationWindowTime, new: refinedTime };
+  }
+
+  // AI changes for days/platform (applied when confidence is high and live check didn't contradict)
   if (lookup.confidence === "high" && availability?.status !== "shorter") {
     if (lookup.reservationWindowDays !== null && lookup.reservationWindowDays !== existing.reservationWindowDays) {
       changes.reservationWindowDays = { old: existing.reservationWindowDays, new: lookup.reservationWindowDays };
-    }
-    if (lookup.reservationWindowTime !== null && lookup.reservationWindowTime !== existing.reservationWindowTime) {
-      changes.reservationWindowTime = { old: existing.reservationWindowTime, new: lookup.reservationWindowTime };
     }
     if (lookup.platform !== "unknown" && lookup.platform !== existing.platform) {
       changes.platform = { old: existing.platform, new: lookup.platform };
@@ -195,11 +222,14 @@ router.post("/restaurants/:id/verify", async (req, res): Promise<void> => {
   const updatePayload: Partial<typeof existing> = {
     windowVerifiedAt: new Date(),
     windowSource,
+    windowTimeConfidence: timeRefinement.windowTimeConfidence,
   };
+
+  // Apply refined time from the dedicated time-refinement call
+  if (refinedTime) updatePayload.reservationWindowTime = refinedTime;
 
   if (lookup.confidence === "high") {
     if (lookup.reservationWindowDays !== null) updatePayload.reservationWindowDays = lookup.reservationWindowDays;
-    if (lookup.reservationWindowTime !== null) updatePayload.reservationWindowTime = lookup.reservationWindowTime;
     if (lookup.platform !== "unknown") updatePayload.platform = lookup.platform as typeof existing.platform;
     if (lookup.platformRestaurantId && !existing.platformRestaurantId) {
       updatePayload.platformRestaurantId = lookup.platformRestaurantId;
