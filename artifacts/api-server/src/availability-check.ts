@@ -30,7 +30,7 @@ function addDays(days: number): string {
 }
 
 const RESY_KEY = 'ResyAPI api_key="VbWk7s3L4KiK5fzlO7JD3Q5EYolJI7n5"';
-const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36";
+const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 // --- Resy ---
 
@@ -72,28 +72,95 @@ async function checkResyDate(venueId: string, date: string, partySize = 2): Prom
 
 // --- OpenTable ---
 
-async function checkOpenTableDate(restaurantId: string, date: string, partySize = 2): Promise<boolean | null> {
+function parseOpenTableToken(): { atk: string; fullCookie: string } | null {
+  const cke = process.env.OPENTABLE_AUTH_CKE;
+  if (!cke) return null;
+  const match = cke.match(/atk=([^&]+)/);
+  if (!match) return null;
+  return { atk: match[1], fullCookie: cke };
+}
+
+interface OpenTablePageAvailability {
+  earliestDate: string | null;   // ISO date string of the next available slot
+  latestDate: string | null;     // ISO date string of the furthest available slot
+  slotCount: number;             // how many distinct date slots were found on the page
+  earliestDaysOut: number | null; // days from today to the earliest slot
+}
+
+/**
+ * Fetches the OpenTable restaurant page and extracts available reservation dates
+ * embedded in the page HTML. OpenTable's direct availability API is WAF-blocked
+ * for server-side requests, but the restaurant page loads fine with auth and
+ * embeds the next available timeslots in its JSON data.
+ */
+async function checkOpenTableViaPage(
+  slug: string,
+  auth: { atk: string; fullCookie: string }
+): Promise<OpenTablePageAvailability> {
+  const empty: OpenTablePageAvailability = { earliestDate: null, latestDate: null, slotCount: 0, earliestDaysOut: null };
   try {
-    const url = `https://www.opentable.com/restref/api/availability?rest_id=${restaurantId}&party_size=${partySize}&format=json&lang=en-US&date=${date}T19%3A00%3A00`;
-    const res = await fetch(url, {
-      headers: { "User-Agent": BROWSER_UA, Accept: "application/json" },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!res.ok) return null;
-    const text = await res.text();
-    // OpenTable returns an array of time slots or an empty result
-    try {
-      const data = JSON.parse(text) as { availability?: unknown[] } | unknown[];
-      if (Array.isArray(data)) return data.length > 0;
-      const arr = (data as { availability?: unknown[] }).availability;
-      if (Array.isArray(arr)) return arr.length > 0;
-      return null;
-    } catch {
-      // If the response mentions available times it's a good sign
-      return text.includes('"time"') || text.includes('"dateTime"') ? true : null;
+    // OpenTable URLs use /{slug} (not /r/{slug}) — try slug as-is, then strip
+    // common city suffixes if 404 (e.g. "girl-and-the-goat-chicago" → "girl-and-the-goat")
+    const citySuffixes = ["-chicago", "-new-york", "-los-angeles", "-san-francisco", "-miami",
+      "-boston", "-seattle", "-austin", "-nashville", "-denver", "-houston", "-dallas",
+      "-atlanta", "-portland", "-philadelphia", "-washington-dc", "-las-vegas", "-west-loop"];
+    const slugsToTry = [slug];
+    for (const suffix of citySuffixes) {
+      if (slug.endsWith(suffix)) {
+        slugsToTry.push(slug.slice(0, -suffix.length));
+        break;
+      }
     }
-  } catch {
-    return null;
+
+    const fetchHeaders = {
+      "User-Agent": BROWSER_UA,
+      Accept: "text/html,application/xhtml+xml",
+      "Accept-Language": "en-US,en;q=0.9",
+      Cookie: `authCke=${auth.fullCookie}`,
+      Authorization: `Bearer ${auth.atk}`,
+      Referer: "https://www.opentable.com/",
+    };
+
+    let html = "";
+    for (const s of slugsToTry) {
+      const res = await fetch(`https://www.opentable.com/${encodeURIComponent(s)}`, {
+        headers: fetchHeaders,
+        redirect: "follow",
+        signal: AbortSignal.timeout(12000),
+      });
+      if (res.ok) {
+        html = await res.text();
+        console.log(`[OpenTable] page fetched for "${s}" (orig: "${slug}"), size=${html.length} bytes`);
+        break;
+      }
+      console.log(`[OpenTable] page fetch HTTP ${res.status} for slug="${s}"`);
+    }
+
+    if (!html) return empty;
+
+    // Extract all dateTime values embedded in the page JSON
+    const matches = [...html.matchAll(/"dateTime"\s*:\s*"(2\d{3}-\d{2}-\d{2}T[^"]+)"/g)];
+    const dateTimes = [...new Set(matches.map(m => m[1]))].sort();
+
+    if (dateTimes.length === 0) {
+      console.log(`[OpenTable] no dateTime entries found in page for "${slug}"`);
+      return empty;
+    }
+
+    const earliestDate = dateTimes[0].split("T")[0];
+    const latestDate = dateTimes[dateTimes.length - 1].split("T")[0];
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const earliest = new Date(earliestDate);
+    const earliestDaysOut = Math.round((earliest.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
+
+    console.log(`[OpenTable] "${slug}": ${dateTimes.length} slots found, earliest=${earliestDate} (${earliestDaysOut}d out), latest=${latestDate}`);
+
+    return { earliestDate, latestDate, slotCount: dateTimes.length, earliestDaysOut };
+  } catch (err) {
+    console.log(`[OpenTable] page check error for "${slug}":`, err);
+    return empty;
   }
 }
 
@@ -101,7 +168,6 @@ async function checkOpenTableDate(restaurantId: string, date: string, partySize 
 
 async function checkTockDate(slug: string, date: string, partySize = 2): Promise<boolean | null> {
   try {
-    // Tock public experience inventory endpoint
     const url = `https://www.exploretock.com/api/experience/${encodeURIComponent(slug)}/inventory?date=${date}&size=${partySize}`;
     const res = await fetch(url, {
       headers: { "User-Agent": BROWSER_UA, Accept: "application/json", "X-Origin": "https://www.exploretock.com" },
@@ -167,12 +233,62 @@ export async function checkWindowAvailability(
       method = "Resy (venue lookup failed)";
     }
   } else if (platform === "opentable") {
-    [atWindowSlots, justOutsideSlots, farOutsideSlots] = await Promise.all([
-      checkOpenTableDate(platformRestaurantId, dateAtWindow, partySize),
-      checkOpenTableDate(platformRestaurantId, dateJustOutside, partySize),
-      checkOpenTableDate(platformRestaurantId, dateFarOutside, partySize),
-    ]);
-    method = "OpenTable live availability API";
+    const auth = parseOpenTableToken();
+    if (!auth) {
+      return {
+        status: "unknown",
+        details: "OpenTable auth token not configured. Add OPENTABLE_AUTH_CKE to secrets.",
+        method: "OpenTable (no auth)",
+        checkedDates: [],
+      };
+    }
+
+    // Fetch the restaurant page and extract embedded availability dates
+    const pageAvail = await checkOpenTableViaPage(platformRestaurantId, auth);
+    method = "OpenTable page availability (authenticated)";
+
+    if (pageAvail.slotCount === 0 || pageAvail.earliestDaysOut === null) {
+      return {
+        status: "unknown",
+        details: "No availability data found on OpenTable page — restaurant may have no upcoming availability or the page format has changed.",
+        method,
+        checkedDates: [],
+      };
+    }
+
+    const { earliestDate, latestDate, slotCount, earliestDaysOut } = pageAvail;
+    const checkedDatesOT = [
+      { date: earliestDate!, label: `earliest available slot (${earliestDaysOut}d out)`, hasSlots: true },
+      { date: latestDate!,   label: `latest visible slot`, hasSlots: true },
+    ];
+
+    // If earliest available is significantly beyond window → window might be longer
+    if (earliestDaysOut > windowDays + 3) {
+      return {
+        status: "longer",
+        details: `Earliest available reservation is ${earliestDaysOut} days out (${earliestDate}), beyond the stored ${windowDays}-day window. Window may open further than stored, or near-window slots are fully booked.`,
+        method,
+        checkedDates: checkedDatesOT,
+      };
+    }
+
+    // Earliest available is at or before the window boundary → confirmed
+    if (earliestDaysOut <= windowDays) {
+      return {
+        status: "confirmed",
+        details: `Availability found ${earliestDaysOut} days out (${earliestDate}) — within or at the ${windowDays}-day window. Window appears accurate.`,
+        method,
+        checkedDates: checkedDatesOT,
+      };
+    }
+
+    // Within a few days of the window — close enough to call confirmed
+    return {
+      status: "confirmed",
+      details: `Earliest available reservation is ${earliestDaysOut} days out (${earliestDate}), close to the stored ${windowDays}-day window.`,
+      method,
+      checkedDates: checkedDatesOT,
+    };
   } else if (platform === "tock") {
     [atWindowSlots, justOutsideSlots, farOutsideSlots] = await Promise.all([
       checkTockDate(platformRestaurantId, dateAtWindow, partySize),

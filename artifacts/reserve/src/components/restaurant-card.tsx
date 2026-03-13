@@ -39,7 +39,7 @@ function getPlatformUrl(restaurant: Restaurant): string | null {
   const { platform, platformRestaurantId, city } = restaurant;
 
   if (platform === "opentable") {
-    if (platformRestaurantId) return `https://www.opentable.com/r/${platformRestaurantId}`;
+    if (platformRestaurantId) return `https://www.opentable.com/${platformRestaurantId}`;
     return null;
   }
   if (platform === "resy") {
